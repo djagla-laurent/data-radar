@@ -45,7 +45,8 @@ export async function collectFeeds(feeds, { make, clean, fetchText }) {
           title: clean(entry.title.endsWith(suffix) && suffix ? entry.title.slice(0, -suffix.length) : entry.title, 200),
           summary: clean(entry.summary, 220) || feed.name,
           value: feed.value || "Source locale suivie automatiquement. Ouvrez la page originale pour les détails.",
-          ...(feed.place ? { place: feed.place, where: feed.where } : {})
+          ...(feed.place ? { place: feed.place, where: feed.where } : {}),
+          ...(feed.unverified ? { unverified: true } : {})
         }));
       }
     } catch (error) {
@@ -100,7 +101,7 @@ export async function translateItems(items, { key, previous, limit = 150, model 
 }
 
 /* ---------- Résumé du jour ---------- */
-const DIGEST_SECTIONS = [["research", "Publications"], ["news", "Actualités et articles"], ["software", "Logiciels open source"], ["dataset", "Jeux de données"], ["analysis", "Projets d’analyse"], ["video", "Vidéos et tutoriels"], ["event", "Événements à venir"], ["challenge", "Challenges et hackathons"], ["job", "Emplois"], ["tender", "Appels d’offres"]];
+const DIGEST_SECTIONS = [["research", "Publications"], ["news", "Actualités et articles"], ["software", "Logiciels open source"], ["dataset", "Jeux de données"], ["analysis", "Projets d’analyse"], ["video", "Vidéos et tutoriels"], ["event", "Événements à venir"], ["challenge", "Challenges et hackathons"], ["scholarship", "Bourses de master"], ["job", "Emplois"], ["tender", "Appels d’offres"]];
 
 export function buildDigest(items, intro = "") {
   const today = new Date().toISOString().slice(0, 10);
@@ -109,6 +110,8 @@ export function buildDigest(items, intro = "") {
     const picked = type === "event"
       ? pool.filter((item) => item.date >= today).sort((a, b) => a.date.localeCompare(b.date))
       : type === "challenge"
+      ? pool.filter((item) => item.status === "open" || item.status === "upcoming").sort((a, b) => (a.deadline || "9").localeCompare(b.deadline || "9"))
+      : type === "scholarship"
       ? pool.filter((item) => item.status === "open" || item.status === "upcoming").sort((a, b) => (a.deadline || "9").localeCompare(b.deadline || "9"))
       : type === "job"
       ? pool.filter((item) => item.date <= today).sort((a, b) => (b.score || 0) - (a.score || 0) || b.date.localeCompare(a.date))
