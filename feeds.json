@@ -139,7 +139,17 @@
     "maxAgeDays": 60,
     "max": 8,
     "unverified": true,
-    "value": "Article relayé par la presse, non vérifié par Data Radar. Beaucoup de sites de bourses reprennent des informations périmées ou inexactes : ouvrez la page de l’organisme officiel avant de vous y fier, et ne payez jamais de frais de candidature."
+    "value": "Article relayé par la presse, non vérifié par Data Radar. Beaucoup de sites de bourses reprennent des informations périmées ou inexactes : ouvrez la page de l’organisme officiel avant de vous y fier, et ne payez jamais de frais de candidature.",
+    "require": [
+      "master|msc\\b|m\\.sc|mast[eè]re?\\b",
+      "data|statist|donn[ée]es|analytic|machine learning|artificial intelligence|intelligence artificielle"
+    ],
+    "exclude": [
+      "ph\\.?d|doctora|undergraduate|bachelor|licence|postdoc",
+      "commonwealth",
+      "\\b(?:for|to|pour|aux?) (?:the )?(?:indian|pakistani|nigerian|south african|kenyan|ghanaian|ugandan|zambian|zimbabwean|tanzanian|malawian|filipino|vietnamese|sri lankan|bangladeshi|nepali|egyptian|moroccan|tunisian|algerian|sénégalais|camerounais|ivoirien|malien)s?\\b",
+      "\\b(?:in|en|au) (?:the )?(?:uae|india|inde|pakistan|bangladesh)\\b"
+    ]
   },
   {
     "name": "Presse · master scholarships (anglais)",
@@ -151,6 +161,16 @@
     "maxAgeDays": 60,
     "max": 8,
     "unverified": true,
-    "value": "Article relayé par la presse, non vérifié par Data Radar. Beaucoup de sites de bourses reprennent des informations périmées ou inexactes : ouvrez la page de l’organisme officiel avant de vous y fier, et ne payez jamais de frais de candidature."
+    "value": "Article relayé par la presse, non vérifié par Data Radar. Beaucoup de sites de bourses reprennent des informations périmées ou inexactes : ouvrez la page de l’organisme officiel avant de vous y fier, et ne payez jamais de frais de candidature.",
+    "require": [
+      "master|msc\\b|m\\.sc|mast[eè]re?\\b",
+      "data|statist|donn[ée]es|analytic|machine learning|artificial intelligence|intelligence artificielle"
+    ],
+    "exclude": [
+      "ph\\.?d|doctora|undergraduate|bachelor|licence|postdoc",
+      "commonwealth",
+      "\\b(?:for|to|pour|aux?) (?:the )?(?:indian|pakistani|nigerian|south african|kenyan|ghanaian|ugandan|zambian|zimbabwean|tanzanian|malawian|filipino|vietnamese|sri lankan|bangladeshi|nepali|egyptian|moroccan|tunisian|algerian|sénégalais|camerounais|ivoirien|malien)s?\\b",
+      "\\b(?:in|en|au) (?:the )?(?:uae|india|inde|pakistan|bangladesh)\\b"
+    ]
   }
 ]
