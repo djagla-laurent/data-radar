@@ -41,6 +41,8 @@ const filters = {
   status: document.querySelector("#status-filter"),
   sector: document.querySelector("#sector-filter"),
   profile: document.querySelector("#profile-filter"),
+  teaching: document.querySelector("#teaching-filter"),
+  funding: document.querySelector("#funding-filter"),
   place: document.querySelector("#place-filter"),
   sort: document.querySelector("#sort-filter")
 };
@@ -75,6 +77,7 @@ function formatDate(dateString) {
 
 /* Challenges et hackathons : statut (en cours, à venir, terminé) et plateformes permanentes */
 const STATUS_LABELS = { open: "En cours", upcoming: "À venir", ended: "Terminé", platform: "Plateforme" };
+const SCHOLARSHIP_STATUS = { open: "Candidatures ouvertes", upcoming: "À venir", ended: "Clôturée", platform: "Plateforme" };
 const STATUS_RANK = { open: 0, upcoming: 1, platform: 2, ended: 3 };
 /* Page du règlement (pays admis, prix, droits) : Devpost et Kaggle ont une page /rules ; sinon le champ rulesUrl d’un ajout manuel. */
 function rulesUrlOf(item) {
@@ -92,7 +95,7 @@ function rulesUrlOf(item) {
 function statusText(item) {
   if (!item.status) return "";
   const until = item.status === "open" && item.deadline ? ` · jusqu’au ${formatDate(item.deadline)}` : "";
-  return `${STATUS_LABELS[item.status]}${until}`;
+  return `${(item.type === "scholarship" ? SCHOLARSHIP_STATUS : STATUS_LABELS)[item.status]}${until}`;
 }
 
 /* À date égale, on mélange les sources au lieu de grouper toutes les offres d’un même site. */
@@ -104,14 +107,16 @@ function getVisibleItems() {
   return pool.filter((item) => {
     const matchesProfile = (state.profileTopic === "all" || item.topic === state.profileTopic)
       && (state.profileLanguage === "all" || item.language === state.profileLanguage);
-    const searchable = `${item.title} ${item.titleFr || ""} ${item.summary} ${item.summaryFr || ""} ${item.source} ${item.topicLabel} ${(item.sectorLabels || []).join(" ")} ${(item.profileLabels || []).join(" ")} ${item.placeLabel || ""}`.toLocaleLowerCase("fr");
+    const searchable = `${item.title} ${item.titleFr || ""} ${item.summary} ${item.summaryFr || ""} ${item.source} ${item.topicLabel} ${(item.sectorLabels || []).join(" ")} ${(item.profileLabels || []).join(" ")} ${item.placeLabel || ""} ${item.teachingLabel || ""} ${item.studyCountry || ""}`.toLocaleLowerCase("fr");
     /* les plateformes permanentes n’encombrent pas le fil : visibles via le format « Challenges », une recherche ou le statut « Plateforme » */
-    const showPlatform = item.status !== "platform" || filters.type.value === "challenge" || search || filters.status.value === "platform";
+    const showPlatform = item.status !== "platform" || filters.type.value === "challenge" || filters.type.value === "scholarship" || search || filters.status.value === "platform";
     return matchesProfile && showPlatform
       && (filters.status.value === "all" || item.status === filters.status.value)
       && (filters.sector.value === "all" || (item.sectors || []).includes(filters.sector.value))
       && (filters.profile.value === "all" || (item.profiles || []).includes(filters.profile.value))
       && (filters.place.value === "all" || item.place === filters.place.value)
+      && (filters.teaching.value === "all" || item.teaching === filters.teaching.value || item.teaching === "both")
+      && (filters.funding.value === "all" || item.funding === filters.funding.value)
       && (!search || searchable.includes(search))
       && (filters.type.value === "all" || item.type === filters.type.value)
       && (filters.topic.value === "all" || item.topic === filters.topic.value)
@@ -143,9 +148,12 @@ function renderCard(item) {
           <span class="type-badge type-${escapeHtml(item.type)}">${escapeHtml(item.typeLabel)}</span>
           <span class="topic-tag">${escapeHtml(item.topicLabel)}</span>
           ${(item.sectorLabels || []).map((label) => `<span class="sector-pill">${escapeHtml(label)}</span>`).join("")}
+          ${item.teachingLabel ? `<span class="teaching-pill" title="Langue d’enseignement de la formation${item.teachingNote ? ` : ${escapeHtml(item.teachingNote)}` : ""}">Enseignement : ${escapeHtml(item.teachingLabel)}</span>` : ""}
+          ${item.funding === "full" ? `<span class="funding-pill" title="Annoncée comme entièrement financée : vérifiez ce qu’elle couvre">${escapeHtml(item.fundingLabel)}</span>` : ""}
+          ${item.unverified ? `<span class="unverified-pill" title="Article de presse : non vérifié par Data Radar">Non vérifié</span>` : ""}
           ${item.profileLabels?.[0] ? `<span class="job-pill">${escapeHtml(item.profileLabels[0])}</span>` : ""}
           ${item.placeLabel ? `<span class="place-pill place-${escapeHtml(item.place)}" title="Lieu de travail déclaré par la source">${escapeHtml(item.placeLabel)}</span>` : ""}
-          ${item.pays ? `<span class="country-pill" title="Éligibilité vérifiée par l’équipe du projet">Pays vérifiés : ${escapeHtml(item.pays)}</span>` : ""}
+          ${item.pays ? `<span class="country-pill" title="Éligibilité vérifiée par l’équipe du projet">${item.type === "scholarship" ? "Éligibilité" : "Pays vérifiés"} : ${escapeHtml(item.pays)}</span>` : ""}
           ${item.status ? `<span class="status-pill status-${escapeHtml(item.status)}">${escapeHtml(statusText(item))}</span>` : ""}
         </div>
         <button class="save-button${saved ? " saved" : ""}" type="button" data-save="${escapeHtml(item.id)}"
@@ -233,13 +241,14 @@ function openDetails(id) {
   document.querySelector("#detail-value").textContent = item.type === "challenge" ? String(item.value).replace(/, dotation : [^.]*\./, ".") : item.value;
   const isChallenge = item.type === "challenge";
   const isJob = item.type === "job";
-  document.querySelector("#detail-check").hidden = !(isChallenge || isJob);
-  document.querySelector("#detail-check-kicker").textContent = isJob ? "AVANT DE POSTULER" : "AVANT DE VOUS INSCRIRE";
-  document.querySelector("#detail-check-text").textContent = isJob ? "Vérifiez la date limite, le lieu de travail et les conditions (pays admis, fuseau horaire, permis) sur l’offre d’origine." : "Vérifiez les pays admis, les prix et les droits sur votre travail.";
-  document.querySelector("#detail-pays").textContent = isJob ? (item.placeLabel ? `Lieu : ${item.placeLabel}${item.place === "remote-limited" ? ". Cette offre peut exclure le Bénin : vérifiez-le sur l’annonce" : ""}.${item.deadline ? ` Date limite : ${formatDate(item.deadline)}.` : ""}` : "Lieu non précisé par la source.") : item.pays ? `Éligibilité vérifiée par l’équipe du projet : ${item.pays}.` : "Pays admis : non vérifié. Consultez le règlement avant de participer.";
+  const isScholarship = item.type === "scholarship";
+  document.querySelector("#detail-check").hidden = !(isChallenge || isJob || isScholarship);
+  document.querySelector("#detail-check-kicker").textContent = isScholarship ? "AVANT DE CANDIDATER" : isJob ? "AVANT DE POSTULER" : "AVANT DE VOUS INSCRIRE";
+  document.querySelector("#detail-check-text").textContent = isScholarship ? "Vérifiez la date limite, les conditions (nationalité, âge, diplôme, langue) et ce que la bourse couvre sur la page officielle. Aucune bourse sérieuse ne demande de frais de candidature." : isJob ? "Vérifiez la date limite, le lieu de travail et les conditions (pays admis, fuseau horaire, permis) sur l’offre d’origine." : "Vérifiez les pays admis, les prix et les droits sur votre travail.";
+  document.querySelector("#detail-pays").textContent = isScholarship ? (item.pays ? `Éligibilité relevée dans l’appel officiel : ${item.pays}.` : "Éligibilité : à vérifier sur l’appel officiel (nationalité, âge, diplôme).") + (item.unverified ? " Annonce relayée par la presse : non vérifiée." : "") + (item.deadline ? ` Date limite : ${formatDate(item.deadline)}.` : "") : isJob ? (item.placeLabel ? `Lieu : ${item.placeLabel}${item.place === "remote-limited" ? ". Cette offre peut exclure le Bénin : vérifiez-le sur l’annonce" : ""}.${item.deadline ? ` Date limite : ${formatDate(item.deadline)}.` : ""}` : "Lieu non précisé par la source.") : item.pays ? `Éligibilité vérifiée par l’équipe du projet : ${item.pays}.` : "Pays admis : non vérifié. Consultez le règlement avant de participer.";
   const prizeLine = document.querySelector("#detail-prize");
-  prizeLine.hidden = !(isChallenge && item.prize);
-  prizeLine.textContent = item.prize ? `Dotation déclarée par l’organisateur (non vérifiée) : ${item.prize}. Elle peut additionner plusieurs lots ou compter des crédits.` : "";
+  prizeLine.hidden = !((isChallenge && item.prize) || (isScholarship && item.teachingLabel));
+  prizeLine.textContent = isScholarship ? `Langue d’enseignement : ${item.teachingLabel || "à vérifier"}${item.teachingNote ? ` (${item.teachingNote})` : ""}. Financement : ${item.fundingNote || (item.funding === "full" ? "complet selon l’annonce" : "à vérifier sur la page officielle")}.${item.studyCountry ? ` Pays d’étude : ${item.studyCountry}.` : ""}${item.verified ? ` Informations vérifiées le ${formatDate(item.verified)}.` : ""}` : item.prize ? `Dotation déclarée par l’organisateur (non vérifiée) : ${item.prize}. Elle peut additionner plusieurs lots ou compter des crédits.` : "";
   const rules = document.querySelector("#detail-rules");
   const rulesUrl = rulesUrlOf(item);
   rules.hidden = !rulesUrl;
@@ -276,11 +285,14 @@ function syncJobFilters() {
   const on = filters.type.value === "job";
   document.querySelectorAll(".job-filter").forEach((label) => { label.hidden = !on; });
   if (!on) { filters.profile.value = "all"; filters.place.value = "all"; }
+  const scholarship = filters.type.value === "scholarship";
+  document.querySelectorAll(".scholarship-filter").forEach((label) => { label.hidden = !scholarship; });
+  if (!scholarship) { filters.teaching.value = "all"; filters.funding.value = "all"; }
 }
 syncJobFilters();
 filters.type.addEventListener("change", () => {
   syncJobFilters();
-  if (filters.type.value === "challenge" && filters.sort.value === "newest") filters.sort.value = "active";
+  if ((filters.type.value === "challenge" || filters.type.value === "scholarship") && filters.sort.value === "newest") filters.sort.value = "active";
   if (filters.type.value === "job" && filters.sort.value === "newest") filters.sort.value = "relevance";
   refresh();
 });
@@ -320,6 +332,8 @@ document.querySelector("#clear-filters").addEventListener("click", () => {
   filters.sector.value = "all";
   filters.profile.value = "all";
   filters.place.value = "all";
+  filters.teaching.value = "all";
+  filters.funding.value = "all";
   syncJobFilters();
   filters.sort.value = "newest";
   state.profileTopic = "all";
@@ -372,7 +386,7 @@ document.querySelector("#theme-button").addEventListener("click", () => {
 
 /* ---------- Sources réelles ---------- */
 const sourceStatus = {};
-const SOURCE_NAMES = Object.fromEntries([...LIVE_SOURCES.map((source) => [source.id, source.name]), ["events", "Conférences"], ["challenges", "Challenges"], ["jobs", "Emplois à distance"], ["feeds", "Sources locales"]]);
+const SOURCE_NAMES = Object.fromEntries([...LIVE_SOURCES.map((source) => [source.id, source.name]), ["events", "Conférences"], ["challenges", "Challenges"], ["jobs", "Emplois à distance"], ["scholarships", "Bourses"], ["feeds", "Sources locales"]]);
 function renderSourceStatus() {
   const entries = Object.entries(sourceStatus).map(([id, info]) => ({ source: { name: SOURCE_NAMES[id] || id }, ...info }));
   document.querySelector("#source-chips").innerHTML = entries.map(({ source, status, count, error }) => {
@@ -513,7 +527,7 @@ function agendaEntries() {
   const today = new Date().toISOString().slice(0, 10);
   const out = [];
   for (const item of items) {
-    const isJob = item.type === "job";
+    const isJob = item.type === "job" || item.type === "scholarship";
     if (item.type !== "event" && item.type !== "challenge" && !(isJob && item.deadline)) continue;
     if (item.status === "platform" || item.status === "ended") continue;
     const deadline = item.deadline || /date limite[^0-9]*(\d{4}-\d{2}-\d{2})/i.exec(item.value || "")?.[1];
