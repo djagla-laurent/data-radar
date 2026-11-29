@@ -8,6 +8,7 @@ import { load as loadYaml } from "js-yaml";
 import { collectChallenges } from "./collect-challenges.mjs";
 import { assignSectors } from "./collect-sectors.mjs";
 import { collectJobs, refineJobs } from "./collect-jobs.mjs";
+import { scholarshipItems } from "./collect-scholarships.mjs";
 import { collectFeeds, translateItems, buildDigest, digestIntro, digestHtml } from "./collect-lib.mjs";
 
 const root = new URL("./", import.meta.url);
@@ -83,6 +84,13 @@ const jobs = await collectJobs({ make, clean, fetchJson: async (url) => (await f
 jobs.errors.forEach((message) => console.warn(`Emplois ignorés : ${message}`));
 status.jobs = jobs.items.length ? { status: "ok", count: jobs.items.length, error: jobs.errors.join(" | ") || undefined } : { status: "error", count: 0, error: jobs.errors.join(" | ") || "aucune offre trouvée" };
 items.push(...jobs.items);
+
+/* ---------- Bourses de master (liste vérifiée : scholarships.json) ---------- */
+let scholarshipList = [];
+try { scholarshipList = JSON.parse(fs.readFileSync(new URL("scholarships.json", root), "utf8")); } catch (error) { console.warn(`scholarships.json illisible : ${error.message}`); }
+const scholarships = scholarshipItems(scholarshipList, { make });
+status.scholarships = scholarships.length ? { status: "ok", count: scholarships.length } : { status: "error", count: 0, error: "scholarships.json vide ou illisible" };
+items.push(...scholarships);
 
 /* ---------- Sources locales (collector/feeds.json) ---------- */
 const feeds = JSON.parse(fs.readFileSync(new URL("feeds.json", root), "utf8"));
