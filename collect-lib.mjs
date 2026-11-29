@@ -29,13 +29,18 @@ export async function collectFeeds(feeds, { make, clean, fetchText }) {
   await Promise.all(feeds.map(async (feed) => {
     try {
       const include = feed.include?.length ? new RegExp(feed.include.join("|"), "i") : null;
+      const required = (feed.require || []).map((pattern) => new RegExp(pattern, "i")); /* tous ces motifs doivent apparaître */
+      const excluded = feed.exclude?.length ? new RegExp(feed.exclude.join("|"), "i") : null; /* un seul suffit pour écarter l’article */
       const oldest = Date.now() - (feed.maxAgeDays || 60) * 864e5;
       const entries = parseFeed(await fetchText(feed.url)).filter((entry) => entry.title && entry.link);
       let kept = 0;
       for (const entry of entries) {
         const date = new Date(entry.date);
         if (Number.isNaN(date.getTime()) || date.getTime() < oldest) continue;
-        if (include && !include.test(`${entry.title} ${entry.summary}`)) continue;
+        const text = `${entry.title} ${entry.summary}`;
+        if (include && !include.test(text)) continue;
+        if (required.some((pattern) => !pattern.test(text))) continue;
+        if (excluded && excluded.test(text)) continue;
         if (kept++ >= (feed.max || 12)) break;
         const suffix = entry.source ? ` - ${entry.source}` : "";
         items.push(make({
