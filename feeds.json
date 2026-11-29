@@ -128,5 +128,29 @@
     "place": "benin",
     "where": "Bénin",
     "value": "Appel à candidatures ou à consultants relayé par la presse. Consultez l’annonce originale pour le dossier et la date limite."
+  },
+  {
+    "name": "Presse · bourses de master (français)",
+    "url": "https://news.google.com/rss/search?q=bourse+master+(%22science+des+donn%C3%A9es%22+OR+statistique+OR+%22data+science%22)+2027&hl=fr&gl=BJ&ceid=BJ:fr",
+    "language": "fr",
+    "type": "scholarship",
+    "typeLabel": "Bourse de master",
+    "topic": "data-science",
+    "maxAgeDays": 60,
+    "max": 8,
+    "unverified": true,
+    "value": "Article relayé par la presse, non vérifié par Data Radar. Beaucoup de sites de bourses reprennent des informations périmées ou inexactes : ouvrez la page de l’organisme officiel avant de vous y fier, et ne payez jamais de frais de candidature."
+  },
+  {
+    "name": "Presse · master scholarships (anglais)",
+    "url": "https://news.google.com/rss/search?q=%22fully+funded%22+master+scholarship+(%22data+science%22+OR+statistics)+2027&hl=en&gl=NG&ceid=NG:en",
+    "language": "en",
+    "type": "scholarship",
+    "typeLabel": "Bourse de master",
+    "topic": "data-science",
+    "maxAgeDays": 60,
+    "max": 8,
+    "unverified": true,
+    "value": "Article relayé par la presse, non vérifié par Data Radar. Beaucoup de sites de bourses reprennent des informations périmées ou inexactes : ouvrez la page de l’organisme officiel avant de vous y fier, et ne payez jamais de frais de candidature."
   }
 ]
